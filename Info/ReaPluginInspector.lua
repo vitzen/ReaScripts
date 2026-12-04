@@ -719,6 +719,8 @@ local scanning = false
 local run_scan = false
 local scan_start_time = 0
 local report_last_mouse_cap = 0
+local show_success = false
+local success_start_time = 0
 
 local function draw_checkbox(x, y, size, checked)
   gfx.set(0.65, 0.65, 0.65, 1)
@@ -764,72 +766,77 @@ local function gui_loop()
   if scanning then
     gfx.set(0.3, 0.8, 0.4, 1)
     gfx.drawstr("Scanning project... please wait")
+  elseif show_success then
+    gfx.set(0.2, 0.8, 0.3, 1)
+    gfx.drawstr("✓ Export document success")
   else
     gfx.drawstr("Select plugin scanning mode:")
   end
 
-  local opt1_x, opt1_y, opt1_w, opt1_h = 20, 55, 380, 32
-  draw_checkbox(opt1_x, opt1_y + 6, 18, selected_option == 1)
-  gfx.setfont(2, "Arial", 15, 0)
-  gfx.set(0.90, 0.90, 0.90, 1)
-  gfx.x, gfx.y = opt1_x + 28, opt1_y + 6
-  gfx.drawstr("All plugins (VST, VST3, AU, CLAP, JS)")
+  if not (scanning or show_success) then
+    local opt1_x, opt1_y, opt1_w, opt1_h = 20, 55, 380, 32
+    draw_checkbox(opt1_x, opt1_y + 6, 18, selected_option == 1)
+    gfx.setfont(2, "Arial", 15, 0)
+    gfx.set(0.90, 0.90, 0.90, 1)
+    gfx.x, gfx.y = opt1_x + 28, opt1_y + 6
+    gfx.drawstr("All plugins (VST, VST3, AU, CLAP, JS)")
 
-  local opt2_x, opt2_y, opt2_w, opt2_h = 20, 95, 380, 32
-  draw_checkbox(opt2_x, opt2_y + 6, 18, selected_option == 2)
-  gfx.x, gfx.y = opt2_x + 28, opt2_y + 6
-  gfx.drawstr("Only JS plugins (JS plugins and repositories)")
+    local opt2_x, opt2_y, opt2_w, opt2_h = 20, 95, 380, 32
+    draw_checkbox(opt2_x, opt2_y + 6, 18, selected_option == 2)
+    gfx.x, gfx.y = opt2_x + 28, opt2_y + 6
+    gfx.drawstr("Only JS plugins (JS plugins and repositories)")
 
-  local btn_x, btn_y, btn_w, btn_h = 20, 145, 140, 32
-  local hover_btn = point_in_rect(gfx.mouse_x, gfx.mouse_y, btn_x, btn_y, btn_w, btn_h)
-  if scanning then
-    gfx.set(0.4, 0.7, 0.3, 1)
-  elseif hover_btn then
-    gfx.set(0.28, 0.56, 0.85, 1)
-  else
-    gfx.set(0.22, 0.48, 0.76, 1)
-  end
-  gfx.rect(btn_x, btn_y, btn_w, btn_h, true)
-  gfx.setfont(1, "Arial", 15, string.byte("b"))
-  gfx.set(1, 1, 1, 1)
-  local btn_text = scanning and "Scanning..." or "Run"
-  local str_w, str_h = gfx.measurestr(btn_text)
-  gfx.x = btn_x + (btn_w - str_w) / 2
-  gfx.y = btn_y + (btn_h - str_h) / 2
-  gfx.drawstr(btn_text)
-
-  local cancel_x, cancel_y, cancel_w, cancel_h = 175, 145, 110, 32
-  local hover_cancel = point_in_rect(gfx.mouse_x, gfx.mouse_y, cancel_x, cancel_y, cancel_w, cancel_h)
-  if hover_cancel then
-    gfx.set(0.32, 0.32, 0.35, 1)
-  else
-    gfx.set(0.25, 0.25, 0.28, 1)
-  end
-  gfx.rect(cancel_x, cancel_y, cancel_w, cancel_h, true)
-  gfx.setfont(2, "Arial", 15, 0)
-  gfx.set(0.85, 0.85, 0.85, 1)
-  local c_w, c_h = gfx.measurestr("Cancel")
-  gfx.x = cancel_x + (cancel_w - c_w) / 2
-  gfx.y = cancel_y + (cancel_h - c_h) / 2
-  gfx.drawstr("Cancel")
-
-  local mouse_click = (gfx.mouse_cap & 1 == 1) and (last_mouse_cap & 1 == 0)
-  last_mouse_cap = gfx.mouse_cap
-
-  if mouse_click then
-    if point_in_rect(gfx.mouse_x, gfx.mouse_y, opt1_x, opt1_y, opt1_w, opt1_h) then
-      selected_option = 1
-    elseif point_in_rect(gfx.mouse_x, gfx.mouse_y, opt2_x, opt2_y, opt2_w, opt2_h) then
-      selected_option = 2
+    local btn_x, btn_y, btn_w, btn_h = 20, 145, 140, 32
+    local hover_btn = point_in_rect(gfx.mouse_x, gfx.mouse_y, btn_x, btn_y, btn_w, btn_h)
+    if scanning then
+      gfx.set(0.4, 0.7, 0.3, 1)
     elseif hover_btn then
-      if not scanning then
-        scanning = true
-        run_scan = true
-        scan_start_time = r.time_precise()
+      gfx.set(0.28, 0.56, 0.85, 1)
+    else
+      gfx.set(0.22, 0.48, 0.76, 1)
+    end
+    gfx.rect(btn_x, btn_y, btn_w, btn_h, true)
+    gfx.setfont(1, "Arial", 15, string.byte("b"))
+    gfx.set(1, 1, 1, 1)
+    local btn_text = scanning and "Scanning..." or "Run"
+    local str_w, str_h = gfx.measurestr(btn_text)
+    gfx.x = btn_x + (btn_w - str_w) / 2
+    gfx.y = btn_y + (btn_h - str_h) / 2
+    gfx.drawstr(btn_text)
+
+    local cancel_x, cancel_y, cancel_w, cancel_h = 175, 145, 110, 32
+    local hover_cancel = point_in_rect(gfx.mouse_x, gfx.mouse_y, cancel_x, cancel_y, cancel_w, cancel_h)
+    if hover_cancel then
+      gfx.set(0.32, 0.32, 0.35, 1)
+    else
+      gfx.set(0.25, 0.25, 0.28, 1)
+    end
+    gfx.rect(cancel_x, cancel_y, cancel_w, cancel_h, true)
+    gfx.setfont(2, "Arial", 15, 0)
+    gfx.set(0.85, 0.85, 0.85, 1)
+    local c_w, c_h = gfx.measurestr("Cancel")
+    gfx.x = cancel_x + (cancel_w - c_w) / 2
+    gfx.y = cancel_y + (cancel_h - c_h) / 2
+    gfx.drawstr("Cancel")
+
+    local mouse_click = (gfx.mouse_cap & 1 == 1) and (last_mouse_cap & 1 == 0)
+    last_mouse_cap = gfx.mouse_cap
+
+    if mouse_click then
+      if point_in_rect(gfx.mouse_x, gfx.mouse_y, opt1_x, opt1_y, opt1_w, opt1_h) then
+        selected_option = 1
+      elseif point_in_rect(gfx.mouse_x, gfx.mouse_y, opt2_x, opt2_y, opt2_w, opt2_h) then
+        selected_option = 2
+      elseif hover_btn then
+        if not scanning then
+          scanning = true
+          run_scan = true
+          scan_start_time = r.time_precise()
+        end
+      elseif hover_cancel then
+        gfx.quit()
+        return
       end
-    elseif hover_cancel then
-      gfx.quit()
-      return
     end
   end
 
@@ -837,9 +844,19 @@ local function gui_loop()
   if run_scan then
     if r.time_precise() - scan_start_time >= 0.2 then
       run_scan = false
+      report_lines, report_filepath = run_scanner(selected_option == 2)
+      scanning = false
+      show_success = true
+      success_start_time = r.time_precise()
+    end
+  end
+
+  -- Show success message for 2 seconds before opening report window
+  if show_success then
+    if r.time_precise() - success_start_time >= 2.0 then
+      show_success = false
       gfx.quit()
       r.defer(function()
-        report_lines, report_filepath = run_scanner(selected_option == 2)
         show_report_window = true
         report_scroll = 0
         open_report_window()

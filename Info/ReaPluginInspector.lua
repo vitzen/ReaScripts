@@ -689,6 +689,7 @@ local report_font_size = 13
 local scanning = false
 local run_scan = false
 local pending_report = false
+local scan_start_time = 0
 
 local function draw_checkbox(x, y, size, checked)
   gfx.set(0.65, 0.65, 0.65, 1)
@@ -721,6 +722,7 @@ local function gui_loop()
     if not scanning then
       scanning = true
       run_scan = true
+      scan_start_time = r.time_precise()
     end
   end
 
@@ -794,6 +796,7 @@ local function gui_loop()
       if not scanning then
         scanning = true
         run_scan = true
+        scan_start_time = r.time_precise()
       end
     elseif hover_cancel then
       gfx.quit()
@@ -801,12 +804,14 @@ local function gui_loop()
     end
   end
 
-  -- Handle scan trigger (deferred to next frame for proper GFX window transition)
+  -- Handle scan trigger (show "Scanning..." for at least 200ms)
   if run_scan then
-    run_scan = false
-    pending_report = true
-    gfx.quit()
-    return
+    if r.time_precise() - scan_start_time >= 0.2 then
+      run_scan = false
+      pending_report = true
+      gfx.quit()
+      return
+    end
   end
 
   -- Handle report window opening (after GFX cleanup)

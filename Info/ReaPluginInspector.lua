@@ -715,12 +715,10 @@ local show_report_window = false
 local report_scroll = 0
 local report_line_height = 16
 local report_font_size = 13
-local scanning = false
-local run_scan = false
 local scan_start_time = 0
 local report_last_mouse_cap = 0
-local show_success = false
 local success_start_time = 0
+local state = "select"  -- "select", "scanning", "success", "report"
 
 local function draw_checkbox(x, y, size, checked)
   gfx.set(0.65, 0.65, 0.65, 1)
@@ -750,9 +748,8 @@ local function gui_loop()
   elseif char == 50 then
     selected_option = 2
   elseif char == 13 then
-    if not scanning then
-      scanning = true
-      run_scan = true
+    if state == "select" then
+      state = "scanning"
       scan_start_time = r.time_precise()
     end
   end
@@ -763,17 +760,18 @@ local function gui_loop()
   gfx.setfont(1, "Arial", 16, string.byte("b"))
   gfx.set(0.95, 0.95, 0.95, 1)
   gfx.x, gfx.y = 20, 18
-  if scanning then
+
+  if state == "scanning" then
     gfx.set(0.3, 0.8, 0.4, 1)
     gfx.drawstr("Scanning project... please wait")
-  elseif show_success then
+  elseif state == "success" then
     gfx.set(0.2, 0.8, 0.3, 1)
     gfx.drawstr("✓ Export document success")
   else
     gfx.drawstr("Select plugin scanning mode:")
   end
 
-  if not (scanning or show_success) then
+  if state == "select" then
     local opt1_x, opt1_y, opt1_w, opt1_h = 20, 55, 380, 32
     draw_checkbox(opt1_x, opt1_y + 6, 18, selected_option == 1)
     gfx.setfont(2, "Arial", 15, 0)
@@ -788,9 +786,7 @@ local function gui_loop()
 
     local btn_x, btn_y, btn_w, btn_h = 20, 145, 140, 32
     local hover_btn = point_in_rect(gfx.mouse_x, gfx.mouse_y, btn_x, btn_y, btn_w, btn_h)
-    if scanning then
-      gfx.set(0.4, 0.7, 0.3, 1)
-    elseif hover_btn then
+    if hover_btn then
       gfx.set(0.28, 0.56, 0.85, 1)
     else
       gfx.set(0.22, 0.48, 0.76, 1)
@@ -798,11 +794,10 @@ local function gui_loop()
     gfx.rect(btn_x, btn_y, btn_w, btn_h, true)
     gfx.setfont(1, "Arial", 15, string.byte("b"))
     gfx.set(1, 1, 1, 1)
-    local btn_text = scanning and "Scanning..." or "Run"
-    local str_w, str_h = gfx.measurestr(btn_text)
+    local str_w, str_h = gfx.measurestr("Run")
     gfx.x = btn_x + (btn_w - str_w) / 2
     gfx.y = btn_y + (btn_h - str_h) / 2
-    gfx.drawstr(btn_text)
+    gfx.drawstr("Run")
 
     local cancel_x, cancel_y, cancel_w, cancel_h = 175, 145, 110, 32
     local hover_cancel = point_in_rect(gfx.mouse_x, gfx.mouse_y, cancel_x, cancel_y, cancel_w, cancel_h)
@@ -828,11 +823,8 @@ local function gui_loop()
       elseif point_in_rect(gfx.mouse_x, gfx.mouse_y, opt2_x, opt2_y, opt2_w, opt2_h) then
         selected_option = 2
       elseif hover_btn then
-        if not scanning then
-          scanning = true
-          run_scan = true
-          scan_start_time = r.time_precise()
-        end
+        state = "scanning"
+        scan_start_time = r.time_precise()
       elseif hover_cancel then
         gfx.quit()
         return
@@ -840,21 +832,16 @@ local function gui_loop()
     end
   end
 
-  -- Handle scan trigger (show "Scanning..." for at least 200ms)
-  if run_scan then
+  -- State transitions
+  if state == "scanning" then
     if r.time_precise() - scan_start_time >= 0.2 then
-      run_scan = false
       report_lines, report_filepath = run_scanner(selected_option == 2)
-      scanning = false
-      show_success = true
+      state = "success"
       success_start_time = r.time_precise()
     end
-  end
-
-  -- Show success message for 2 seconds before opening report window
-  if show_success then
+  elseif state == "success" then
     if r.time_precise() - success_start_time >= 2.0 then
-      show_success = false
+      state = "report"
       gfx.quit()
       r.defer(function()
         show_report_window = true

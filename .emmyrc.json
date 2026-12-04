@@ -1,0 +1,17 @@
+{
+  "workspace": [
+    ".",
+    "reaper-api-defs"
+  ],
+  "runtime": {
+    "version": "Lua 5.1",
+    "special": {
+      "reaper": "reaper-api-defs/reaper.lua",
+      "gfx": "reaper-api-defs/gfx.lua"
+    }
+  },
+  "diagnostics": {
+    "disable": ["undefined-global"],
+    "globals": ["reaper", "gfx"]
+  }
+}

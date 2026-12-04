@@ -591,7 +591,10 @@ end
 -- 4. GRAPHICAL WINDOWS (GFX)
 --------------------------------------------------------------------------------
 
--- Report window (forward declaration)
+-- Forward declare report_window_loop so open_report_window can call it
+local function report_window_loop()
+end
+
 local function open_report_window()
   gfx.init("Plugin Scan Report", 900, 600, 0)
   report_scroll = 0

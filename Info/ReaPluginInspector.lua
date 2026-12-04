@@ -1,4 +1,4 @@
--- @description Анализ плагинов по трекам (с разделением JS и основных), поиск ссылок ReaPack (index.xml) и экспорт в TXT (UTF-8 BOM)
+-- @description Analyze plugins by tracks (separating JS and main), find ReaPack references (index.xml) and export to TXT (UTF-8 BOM)
 -- @version 5.6
 -- @author AI Assistant
 
@@ -6,7 +6,7 @@
 local r = reaper
 
 --------------------------------------------------------------------------------
--- 1. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДЛЯ UTF-8 И ФОРМАТИРОВАНИЯ ТАБЛИЦЫ
+-- 1. HELPER FUNCTIONS FOR UTF-8 AND TABLE FORMATTING
 --------------------------------------------------------------------------------
 
 local function utf8_len(s)
@@ -75,7 +75,7 @@ local function decode_xml_entities(str)
 end
 
 --------------------------------------------------------------------------------
--- 2. ПОИСК И ПАРСИНГ REAPACK (reapack.ini + XML-ИНДЕКСЫ)
+-- 2. SEARCH AND PARSE REAPACK (reapack.ini + XML INDEXES)
 --------------------------------------------------------------------------------
 
 local reapack_cache = nil
@@ -240,14 +240,14 @@ local function find_repo_for_ident(fx_ident, is_script)
   local full_path = res_path .. sep .. sub_dir .. sep .. clean_ident:gsub("/", sep)
   local url = extract_url_from_file(full_path) or extract_url_from_file(full_path .. ".jsfx")
   if url then
-    return { repo_name = "Указано в файле", best_url = url }
+    return { repo_name = "Specified in file", best_url = url }
   end
 
   return nil
 end
 
 --------------------------------------------------------------------------------
--- 3. СКАНИРОВАНИЕ ПРОЕКТА И ФОРМИРОВАНИЕ ОТЧЕТА
+-- 3. PROJECT SCANNING AND REPORT GENERATION
 --------------------------------------------------------------------------------
 
 local function run_scanner(only_js)
@@ -270,9 +270,9 @@ local function run_scanner(only_js)
     proj_filename = proj_full_path:match("([^\\/]+)$") or proj_filename
   end
 
-  local mode_label = only_js and "ТОЛЬКО JS-ПЛАГИНЫ (JSFX)" or "ВСЕ ПЛАГИНЫ ПРОЕКТА"
+  local mode_label = only_js and "JS PLUGINS ONLY (JSFX)" or "ALL PROJECT PLUGINS"
 
-  add_line("ПРОЕКТ: " .. proj_filename .. "  |  РЕЖИМ: " .. mode_label .. "  |  ДАТА: " .. os.date("%Y-%m-%d %H:%M"))
+  add_line("PROJECT: " .. proj_filename .. "  |  MODE: " .. mode_label .. "  |  DATE: " .. os.date("%Y-%m-%d %H:%M"))
 
   local standard_plugins = {}
   local js_plugins = {}
@@ -325,11 +325,11 @@ local function run_scanner(only_js)
     register_fx(fx_name, "Monitoring FX", fx_ident)
   end
 
-  -- 3. Все треки (Track FX и Input FX)
+  -- 3. All tracks (Track FX and Input FX)
   for t = 0, r.CountTracks(0) - 1 do
     local track = r.GetTrack(0, t)
     local _, track_name = r.GetTrackName(track)
-    local track_label = string.format("Трек %d (%s)", t + 1, track_name)
+    local track_label = string.format("Track %d (%s)", t + 1, track_name)
 
     for f = 0, r.TrackFX_GetCount(track) - 1 do
       local _, fx_name = r.TrackFX_GetFXName(track, f, "")
@@ -356,7 +356,7 @@ local function run_scanner(only_js)
         for f = 0, r.TakeFX_GetCount(take) - 1 do
           local _, fx_name = r.TakeFX_GetFXName(take, f, "")
           local _, fx_ident = r.TakeFX_GetNamedConfigParm(take, f, "fx_ident")
-          register_fx(fx_name, string.format("Take FX (Трек '%s')", track_name), fx_ident)
+          register_fx(fx_name, string.format("Take FX (Track '%s')", track_name), fx_ident)
         end
       end
     end
@@ -364,7 +364,7 @@ local function run_scanner(only_js)
 
   local used_repos = {}
 
-  -- Функция отрисовки отдельной таблицы для группы плагинов
+  -- Function to render a separate table for a plugin group
   local function render_plugin_section(section_title, plugin_dict, show_repo_col)
     local sorted_names = {}
     for name in pairs(plugin_dict) do
@@ -373,7 +373,7 @@ local function run_scanner(only_js)
     table.sort(sorted_names)
 
     add_line("\n====================================================================================================================================")
-    add_line(string.format("%s (Уникальных: %d)", section_title, #sorted_names))
+    add_line(string.format("%s (Unique: %d)", section_title, #sorted_names))
     add_line("====================================================================================================================================")
 
     if show_repo_col then
@@ -387,16 +387,16 @@ local function run_scanner(only_js)
 
       add_line(sep_line)
       add_line(string.format("| %s | %s | %s | %s |",
-        pad_right("JS-плагин", col1_w),
-        pad_center("Шт.", col2_w),
-        pad_right("Где используется", col3_w),
-        pad_right("Репозиторий / Источник", col4_w)
+        pad_right("JS Plugin", col1_w),
+        pad_center("Count", col2_w),
+        pad_right("Where Used", col3_w),
+        pad_right("Repository / Source", col4_w)
       ))
       add_line(sep_line)
 
       if #sorted_names == 0 then
         add_line(string.format("| %s | %s | %s | %s |",
-          pad_right("JS-плагины не найдены.", col1_w),
+          pad_right("No JS plugins found.", col1_w),
           pad_center("-", col2_w),
           pad_right("-", col3_w),
           pad_right("-", col4_w)
@@ -411,13 +411,13 @@ local function run_scanner(only_js)
         for _, loc in ipairs(p.location_order) do
           local cnt = p.locations[loc]
           if cnt > 1 then
-            table.insert(loc_lines, string.format("%s (%d шт.)", loc, cnt))
+            table.insert(loc_lines, string.format("%s (%d)", loc, cnt))
           else
             table.insert(loc_lines, loc)
           end
         end
 
-        local repo_text = "Стандартный (Cockos) / локальный"
+        local repo_text = "Standard (Cockos) / local"
         if p.repo_info then
           repo_text = p.repo_info.repo_name .. "\n" .. p.repo_info.best_url
           used_repos[p.repo_info.best_url] = p.repo_info.repo_name
@@ -440,7 +440,7 @@ local function run_scanner(only_js)
         add_line(sep_line)
       end
     else
-      -- Таблица для основных плагинов (VST, VST3, AU, CLAP) без колонки ReaPack
+      -- Table for main plugins (VST, VST3, AU, CLAP) without ReaPack column
       local col1_w, col2_w, col3_w = 56, 7, 68
       local sep_line = string.format("+%s+%s+%s+",
         string.rep("-", col1_w + 2),
@@ -450,15 +450,15 @@ local function run_scanner(only_js)
 
       add_line(sep_line)
       add_line(string.format("| %s | %s | %s |",
-        pad_right("Плагин (VST / VST3 / AU / CLAP)", col1_w),
-        pad_center("Шт.", col2_w),
-        pad_right("Где используется", col3_w)
+        pad_right("Plugin (VST / VST3 / AU / CLAP)", col1_w),
+        pad_center("Count", col2_w),
+        pad_right("Where Used", col3_w)
       ))
       add_line(sep_line)
 
       if #sorted_names == 0 then
         add_line(string.format("| %s | %s | %s |",
-          pad_right("Основные плагины не найдены.", col1_w),
+          pad_right("No main plugins found.", col1_w),
           pad_center("-", col2_w),
           pad_right("-", col3_w)
         ))
@@ -472,7 +472,7 @@ local function run_scanner(only_js)
         for _, loc in ipairs(p.location_order) do
           local cnt = p.locations[loc]
           if cnt > 1 then
-            table.insert(loc_lines, string.format("%s (%d шт.)", loc, cnt))
+            table.insert(loc_lines, string.format("%s (%d)", loc, cnt))
           else
             table.insert(loc_lines, loc)
           end
@@ -495,18 +495,18 @@ local function run_scanner(only_js)
     end
   end
 
-  -- Выводим секции в зависимости от выбранного режима
+  -- Output sections based on selected mode
   if not only_js then
-    render_plugin_section("1. ОСНОВНЫЕ ПЛАГИНЫ (VST, VST3, AU, CLAP И ДР.)", standard_plugins, false)
-    render_plugin_section("2. JS-ПЛАГИНЫ (JSFX) И РЕПОЗИТОРИИ", js_plugins, true)
+    render_plugin_section("1. MAIN PLUGINS (VST, VST3, AU, CLAP, ETC.)", standard_plugins, false)
+    render_plugin_section("2. JS PLUGINS (JSFX) AND REPOSITORIES", js_plugins, true)
   else
-    render_plugin_section("JS-ПЛАГИНЫ (JSFX) И РЕПОЗИТОРИИ", js_plugins, true)
+    render_plugin_section("JS PLUGINS (JSFX) AND REPOSITORIES", js_plugins, true)
   end
 
-  -- 5. Action Markers (только в режиме All plugins)
+  -- 5. Action Markers (only in All plugins mode)
   if not only_js then
     add_line("\n====================================================================================================================================")
-    add_line("3. ACTION-МАРКЕРЫ (СКРИПТЫ И ЭКШЕНЫ В ТАЙМЛАЙНЕ)")
+    add_line("3. ACTION MARKERS (SCRIPTS AND ACTIONS IN TIMELINE)")
     add_line("====================================================================================================================================")
     local _, num_markers, num_regions = r.CountProjectMarkers(0)
     local action_markers_found = 0
@@ -517,7 +517,7 @@ local function run_scanner(only_js)
         action_markers_found = action_markers_found + 1
         local action_id = name:sub(2)
         local cmd_id = r.NamedCommandLookup(action_id)
-        local desc = "Неизвестный экшен/скрипт"
+        local desc = "Unknown action/script"
         local script_info = nil
 
         if cmd_id ~= 0 then
@@ -536,19 +536,19 @@ local function run_scanner(only_js)
 
         local repo_suffix = ""
         if script_info then
-          repo_suffix = string.format(" | Репозиторий (%s): %s", script_info.repo_name, script_info.best_url)
+          repo_suffix = string.format(" | Repository (%s): %s", script_info.repo_name, script_info.best_url)
         end
-        add_line(string.format("• Маркер #%d (%.2f сек): %s -> [%s]%s", idx, pos, name, desc, repo_suffix))
+        add_line(string.format("• Marker #%d (%.2f sec): %s -> [%s]%s", idx, pos, name, desc, repo_suffix))
       end
     end
     if action_markers_found == 0 then
-      add_line("• Action-маркеры не найдены.")
+      add_line("• No action markers found.")
     end
   end
 
-  -- 6. Ссылки ReaPack для текущего проекта
+  -- 6. ReaPack links for current project
   add_line("\n====================================================================================================================================")
-  add_line("ССЫЛКИ ДЛЯ ИМПОРТА В REAPACK (Extensions -> ReaPack -> Import repositories)")
+  add_line("LINKS FOR IMPORT INTO REAPACK (Extensions -> ReaPack -> Import repositories)")
   add_line("====================================================================================================================================")
   local repo_count = 0
   for url, r_name in pairs(used_repos) do
@@ -556,24 +556,24 @@ local function run_scanner(only_js)
     repo_count = repo_count + 1
   end
   if repo_count == 0 then
-    add_line("• Сторонние репозитории ReaPack в данном проекте не обнаружены.")
+    add_line("• No third-party ReaPack repositories detected in this project.")
   end
 
-  -- 7. Справочный список всех глобальных репозиториев в системе
+  -- 7. Reference list of all global repositories in system
   add_line("\n====================================================================================================================================")
-  add_line("СПРАВОЧНО: ВСЕ РЕПОЗИТОРИИ REAPACK, УСТАНОВЛЕННЫЕ В ВАШЕМ REAPER (ГЛОБАЛЬНО)")
-  add_line("ВНИМАНИЕ: Это общий список всех репозиториев, подключенных в вашей системе.")
-  add_line("Они НЕ обязательно используются в текущем проекте (для переноса проекта используйте блок выше).")
+  add_line("REFERENCE: ALL REAPACK REPOSITORIES INSTALLED IN YOUR REAPER (GLOBAL)")
+  add_line("NOTE: This is a complete list of all repositories connected in your system.")
+  add_line("They are NOT necessarily used in the current project (for project transfer use the block above).")
   add_line("====================================================================================================================================")
   if #global_repos_list == 0 then
-    add_line("• В системе не найдены установленные репозитории ReaPack.")
+    add_line("• No ReaPack repositories found installed in the system.")
   else
     for _, item in ipairs(global_repos_list) do
       add_line(string.format("• %-35s -> %s", item.name, item.url))
     end
   end
 
-  -- 8. Сохранение отчета в папку проекта с префиксом "_"
+  -- 8. Save report to project folder with "_" prefix
   local report_filename = only_js and "_JS_Plugins_and_Repos_Report.txt" or "_All_Plugins_Report.txt"
   local report_filepath = proj_dir .. sep .. report_filename
 
@@ -584,17 +584,17 @@ local function run_scanner(only_js)
     out_file:close()
 
     local success_title = only_js
-      and "Отчет по JS-плагинам и репозиториям ReaPack сохранен в папку проекта:"
-      or "Отчет по всем плагинам проекта сохранен в папку проекта:"
+      and "JS plugins and ReaPack repositories report saved to project folder:"
+      or "All project plugins report saved to project folder:"
 
     r.ShowConsoleMsg(success_title .. "\n" .. report_filepath .. "\n")
   else
-    r.ShowConsoleMsg("[ОШИБКА] Не удалось сохранить файл отчета: " .. tostring(err) .. "\n")
+    r.ShowConsoleMsg("[ERROR] Failed to save report file: " .. tostring(err) .. "\n")
   end
 end
 
 --------------------------------------------------------------------------------
--- 4. ГРАФИЧЕСКОЕ ОКНО ВЫБОРА С ЧЕКБОКСАМИ (GFX)
+-- 4. GRAPHICAL SELECTION WINDOW WITH CHECKBOXES (GFX)
 --------------------------------------------------------------------------------
 
 local selected_option = 1
@@ -637,19 +637,19 @@ local function gui_loop()
   gfx.setfont(1, "Arial", 16, string.byte("b"))
   gfx.set(0.95, 0.95, 0.95, 1)
   gfx.x, gfx.y = 20, 18
-  gfx.drawstr("Выберите режим сканирования плагинов:")
+  gfx.drawstr("Select plugin scanning mode:")
 
   local opt1_x, opt1_y, opt1_w, opt1_h = 20, 55, 380, 32
   draw_checkbox(opt1_x, opt1_y + 6, 18, selected_option == 1)
   gfx.setfont(2, "Arial", 15, 0)
   gfx.set(0.90, 0.90, 0.90, 1)
   gfx.x, gfx.y = opt1_x + 28, opt1_y + 6
-  gfx.drawstr("All plugins (Все плагины: VST, VST3, AU, CLAP, JS)")
+  gfx.drawstr("All plugins (VST, VST3, AU, CLAP, JS)")
 
   local opt2_x, opt2_y, opt2_w, opt2_h = 20, 95, 380, 32
   draw_checkbox(opt2_x, opt2_y + 6, 18, selected_option == 2)
   gfx.x, gfx.y = opt2_x + 28, opt2_y + 6
-  gfx.drawstr("Only JS plugins (Только JS-плагины и репозитории)")
+  gfx.drawstr("Only JS plugins (JS plugins and repositories)")
 
   local btn_x, btn_y, btn_w, btn_h = 20, 145, 140, 32
   local hover_btn = point_in_rect(gfx.mouse_x, gfx.mouse_y, btn_x, btn_y, btn_w, btn_h)
@@ -661,10 +661,10 @@ local function gui_loop()
   gfx.rect(btn_x, btn_y, btn_w, btn_h, true)
   gfx.setfont(1, "Arial", 15, string.byte("b"))
   gfx.set(1, 1, 1, 1)
-  local str_w, str_h = gfx.measurestr("Запустить")
+  local str_w, str_h = gfx.measurestr("Run")
   gfx.x = btn_x + (btn_w - str_w) / 2
   gfx.y = btn_y + (btn_h - str_h) / 2
-  gfx.drawstr("Запустить")
+  gfx.drawstr("Run")
 
   local cancel_x, cancel_y, cancel_w, cancel_h = 175, 145, 110, 32
   local hover_cancel = point_in_rect(gfx.mouse_x, gfx.mouse_y, cancel_x, cancel_y, cancel_w, cancel_h)
@@ -676,10 +676,10 @@ local function gui_loop()
   gfx.rect(cancel_x, cancel_y, cancel_w, cancel_h, true)
   gfx.setfont(2, "Arial", 15, 0)
   gfx.set(0.85, 0.85, 0.85, 1)
-  local c_w, c_h = gfx.measurestr("Отмена")
+  local c_w, c_h = gfx.measurestr("Cancel")
   gfx.x = cancel_x + (cancel_w - c_w) / 2
   gfx.y = cancel_y + (cancel_h - c_h) / 2
-  gfx.drawstr("Отмена")
+  gfx.drawstr("Cancel")
 
   local mouse_click = (gfx.mouse_cap & 1 == 1) and (last_mouse_cap & 1 == 0)
   last_mouse_cap = gfx.mouse_cap
@@ -703,5 +703,5 @@ local function gui_loop()
   r.defer(gui_loop)
 end
 
-gfx.init("Сканер плагинов проекта", 430, 195, 0)
+gfx.init("Project Plugin Scanner", 430, 195, 0)
 gui_loop()

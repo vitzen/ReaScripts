@@ -717,7 +717,6 @@ local report_line_height = 16
 local report_font_size = 13
 local scanning = false
 local run_scan = false
-local pending_report = false
 local scan_start_time = 0
 local report_last_mouse_cap = 0
 
@@ -838,19 +837,15 @@ local function gui_loop()
   if run_scan then
     if r.time_precise() - scan_start_time >= 0.2 then
       run_scan = false
-      pending_report = true
       gfx.quit()
+      r.defer(function()
+        report_lines, report_filepath = run_scanner(selected_option == 2)
+        show_report_window = true
+        report_scroll = 0
+        open_report_window()
+      end)
+      return
     end
-  end
-
-  -- Handle report window opening (after GFX cleanup)
-  if pending_report then
-    pending_report = false
-    report_lines, report_filepath = run_scanner(selected_option == 2)
-    show_report_window = true
-    report_scroll = 0
-    open_report_window()
-    return
   end
 
   gfx.update()

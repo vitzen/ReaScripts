@@ -1,7 +1,7 @@
 -- @description Analyze plugins by tracks (separating JS and main), find ReaPack references (index.xml) and export to TXT (UTF-8 BOM)
 -- @version 0.1
 -- @author Vitalii Zenkov
--- @https://github.com/vitzen
+-- @about https://github.com/vitzen
 
 ---@diagnostic disable: undefined-global
 local r = reaper

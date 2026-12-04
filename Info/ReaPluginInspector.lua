@@ -591,6 +591,91 @@ end
 -- 4. GRAPHICAL WINDOWS (GFX)
 --------------------------------------------------------------------------------
 
+-- Report window (forward declaration)
+local function open_report_window()
+  gfx.init("Plugin Scan Report", 900, 600, 0)
+  report_scroll = 0
+  report_window_loop()
+end
+
+local function report_window_loop()
+  local char = gfx.getchar()
+  if char < 0 or char == 27 then
+    gfx.quit()
+    return
+  end
+
+  -- Scroll with mouse wheel
+  if gfx.mouse_wheel ~= 0 then
+    report_scroll = report_scroll - gfx.mouse_wheel * 3
+    gfx.mouse_wheel = 0
+  end
+
+  -- Clamp scroll
+  local max_scroll = math.max(0, #report_lines * report_line_height - (gfx.h - 40))
+  if report_scroll < 0 then report_scroll = 0 end
+  if report_scroll > max_scroll then report_scroll = max_scroll end
+
+  -- Scroll with keys
+  if char == 30064 then -- Up arrow
+    report_scroll = math.max(0, report_scroll - report_line_height)
+  elseif char == 1685026670 then -- Down arrow
+    report_scroll = math.min(max_scroll, report_scroll + report_line_height)
+  elseif char == 1885828464 then -- Page Up
+    report_scroll = math.max(0, report_scroll - gfx.h + 40)
+  elseif char == 1885824110 then -- Page Down
+    report_scroll = math.min(max_scroll, report_scroll + gfx.h - 40)
+  elseif char == 13 or char == 32 then -- Enter or Space - copy filepath to clipboard
+    r.CF_SetClipboard(report_filepath)
+  end
+
+  -- Draw background
+  gfx.set(0.12, 0.12, 0.14, 1)
+  gfx.rect(0, 0, gfx.w, gfx.h, true)
+
+  -- Draw header
+  gfx.set(0.3, 0.6, 0.9, 1)
+  gfx.setfont(1, "Arial", 14, string.byte("b"))
+  gfx.x, gfx.y = 10, 8
+  gfx.drawstr("Plugin Scan Report  |  Saved: " .. report_filepath)
+
+  gfx.set(0.5, 0.5, 0.5, 1)
+  gfx.setfont(2, "Arial", 11, 0)
+  gfx.x, gfx.y = 10, 28
+  gfx.drawstr("Mouse wheel / arrows / PgUp/PgDn to scroll  |  Enter/Space to copy file path to clipboard  |  Esc to close")
+
+  -- Draw report lines
+  gfx.setfont(2, "Consolas", report_font_size, 0)
+  gfx.set(0.85, 0.85, 0.85, 1)
+
+  local start_line = math.floor(report_scroll / report_line_height)
+  local visible_lines = math.ceil((gfx.h - 50) / report_line_height)
+  local y = 50 - (report_scroll % report_line_height)
+
+  for i = start_line, math.min(start_line + visible_lines, #report_lines - 1) do
+    local line = report_lines[i + 1]
+    if line then
+      gfx.x, gfx.y = 10, y
+      gfx.drawstr(line)
+      y = y + report_line_height
+    end
+  end
+
+  -- Scrollbar
+  if max_scroll > 0 then
+    local track_h = gfx.h - 55
+    local thumb_h = math.max(20, (gfx.h - 50) * (gfx.h - 50) / (#report_lines * report_line_height))
+    local thumb_y = 55 + (report_scroll / max_scroll) * (track_h - thumb_h)
+    gfx.set(0.3, 0.3, 0.35, 1)
+    gfx.rect(gfx.w - 10, 55, 8, track_h, true)
+    gfx.set(0.5, 0.5, 0.6, 1)
+    gfx.rect(gfx.w - 10, thumb_y, 8, thumb_h, true)
+  end
+
+  gfx.update()
+  r.defer(report_window_loop)
+end
+
 local selected_option = 1
 local report_lines = {}
 local report_filepath = ""
@@ -708,91 +793,6 @@ local function gui_loop()
 
   gfx.update()
   r.defer(gui_loop)
-end
-
--- Report window
-local function open_report_window()
-  gfx.init("Plugin Scan Report", 900, 600, 0)
-  report_scroll = 0
-  report_window_loop()
-end
-
-local function report_window_loop()
-  local char = gfx.getchar()
-  if char < 0 or char == 27 then
-    gfx.quit()
-    return
-  end
-
-  -- Scroll with mouse wheel
-  if gfx.mouse_wheel ~= 0 then
-    report_scroll = report_scroll - gfx.mouse_wheel * 3
-    gfx.mouse_wheel = 0
-  end
-
-  -- Clamp scroll
-  local max_scroll = math.max(0, #report_lines * report_line_height - (gfx.h - 40))
-  if report_scroll < 0 then report_scroll = 0 end
-  if report_scroll > max_scroll then report_scroll = max_scroll end
-
-  -- Scroll with keys
-  if char == 30064 then -- Up arrow
-    report_scroll = math.max(0, report_scroll - report_line_height)
-  elseif char == 1685026670 then -- Down arrow
-    report_scroll = math.min(max_scroll, report_scroll + report_line_height)
-  elseif char == 1885828464 then -- Page Up
-    report_scroll = math.max(0, report_scroll - gfx.h + 40)
-  elseif char == 1885824110 then -- Page Down
-    report_scroll = math.min(max_scroll, report_scroll + gfx.h - 40)
-  elseif char == 13 or char == 32 then -- Enter or Space - copy filepath to clipboard
-    r.CF_SetClipboard(report_filepath)
-  end
-
-  -- Draw background
-  gfx.set(0.12, 0.12, 0.14, 1)
-  gfx.rect(0, 0, gfx.w, gfx.h, true)
-
-  -- Draw header
-  gfx.set(0.3, 0.6, 0.9, 1)
-  gfx.setfont(1, "Arial", 14, string.byte("b"))
-  gfx.x, gfx.y = 10, 8
-  gfx.drawstr("Plugin Scan Report  |  Saved: " .. report_filepath)
-
-  gfx.set(0.5, 0.5, 0.5, 1)
-  gfx.setfont(2, "Arial", 11, 0)
-  gfx.x, gfx.y = 10, 28
-  gfx.drawstr("Mouse wheel / arrows / PgUp/PgDn to scroll  |  Enter/Space to copy file path to clipboard  |  Esc to close")
-
-  -- Draw report lines
-  gfx.setfont(2, "Consolas", report_font_size, 0)
-  gfx.set(0.85, 0.85, 0.85, 1)
-
-  local start_line = math.floor(report_scroll / report_line_height)
-  local visible_lines = math.ceil((gfx.h - 50) / report_line_height)
-  local y = 50 - (report_scroll % report_line_height)
-
-  for i = start_line, math.min(start_line + visible_lines, #report_lines - 1) do
-    local line = report_lines[i + 1]
-    if line then
-      gfx.x, gfx.y = 10, y
-      gfx.drawstr(line)
-      y = y + report_line_height
-    end
-  end
-
-  -- Scrollbar
-  if max_scroll > 0 then
-    local track_h = gfx.h - 55
-    local thumb_h = math.max(20, (gfx.h - 50) * (gfx.h - 50) / (#report_lines * report_line_height))
-    local thumb_y = 55 + (report_scroll / max_scroll) * (track_h - thumb_h)
-    gfx.set(0.3, 0.3, 0.35, 1)
-    gfx.rect(gfx.w - 10, 55, 8, track_h, true)
-    gfx.set(0.5, 0.5, 0.6, 1)
-    gfx.rect(gfx.w - 10, thumb_y, 8, thumb_h, true)
-  end
-
-  gfx.update()
-  r.defer(report_window_loop)
 end
 
 -- Start with selection window

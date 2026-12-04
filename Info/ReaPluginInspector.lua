@@ -840,7 +840,6 @@ local function gui_loop()
       run_scan = false
       pending_report = true
       gfx.quit()
-      return
     end
   end
 

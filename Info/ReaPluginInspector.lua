@@ -608,6 +608,21 @@ local function report_window_loop()
     return
   end
 
+  -- Close button area
+  local btn_w, btn_h = 100, 30
+  local btn_x = (gfx.w - btn_w) / 2
+  local btn_y = gfx.h - btn_h - 15
+  local hover_close = point_in_rect(gfx.mouse_x, gfx.mouse_y, btn_x, btn_y, btn_w, btn_h)
+
+  -- Handle mouse click on Close button
+  local mouse_click = (gfx.mouse_cap & 1 == 1) and (report_last_mouse_cap & 1 == 0)
+  report_last_mouse_cap = gfx.mouse_cap
+
+  if mouse_click and hover_close then
+    gfx.quit()
+    return
+  end
+
   -- Scroll with mouse wheel
   if gfx.mouse_wheel ~= 0 then
     report_scroll = report_scroll - gfx.mouse_wheel * 3
@@ -615,7 +630,7 @@ local function report_window_loop()
   end
 
   -- Clamp scroll
-  local max_scroll = math.max(0, #report_lines * report_line_height - (gfx.h - 40))
+  local max_scroll = math.max(0, #report_lines * report_line_height - (gfx.h - 90))
   if report_scroll < 0 then report_scroll = 0 end
   if report_scroll > max_scroll then report_scroll = max_scroll end
 
@@ -625,9 +640,9 @@ local function report_window_loop()
   elseif char == 1685026670 then -- Down arrow
     report_scroll = math.min(max_scroll, report_scroll + report_line_height)
   elseif char == 1885828464 then -- Page Up
-    report_scroll = math.max(0, report_scroll - gfx.h + 40)
+    report_scroll = math.max(0, report_scroll - gfx.h + 90)
   elseif char == 1885824110 then -- Page Down
-    report_scroll = math.min(max_scroll, report_scroll + gfx.h - 40)
+    report_scroll = math.min(max_scroll, report_scroll + gfx.h - 90)
   elseif char == 13 or char == 32 then -- Enter or Space - copy filepath to clipboard
     r.CF_SetClipboard(report_filepath)
   end
@@ -645,14 +660,14 @@ local function report_window_loop()
   gfx.set(0.5, 0.5, 0.5, 1)
   gfx.setfont(2, "Arial", 11, 0)
   gfx.x, gfx.y = 10, 28
-  gfx.drawstr("Mouse wheel / arrows / PgUp/PgDn to scroll  |  Enter/Space to copy file path to clipboard  |  Esc to close")
+  gfx.drawstr("Mouse wheel / arrows / PgUp/PgDn to scroll  |  Enter/Space to copy file path to clipboard")
 
   -- Draw report lines
   gfx.setfont(2, "Consolas", report_font_size, 0)
   gfx.set(0.85, 0.85, 0.85, 1)
 
   local start_line = math.floor(report_scroll / report_line_height)
-  local visible_lines = math.ceil((gfx.h - 50) / report_line_height)
+  local visible_lines = math.ceil((gfx.h - 100) / report_line_height)
   local y = 50 - (report_scroll % report_line_height)
 
   for i = start_line, math.min(start_line + visible_lines, #report_lines - 1) do
@@ -666,14 +681,28 @@ local function report_window_loop()
 
   -- Scrollbar
   if max_scroll > 0 then
-    local track_h = gfx.h - 55
-    local thumb_h = math.max(20, (gfx.h - 50) * (gfx.h - 50) / (#report_lines * report_line_height))
+    local track_h = gfx.h - 100
+    local thumb_h = math.max(20, (gfx.h - 100) * (gfx.h - 100) / (#report_lines * report_line_height))
     local thumb_y = 55 + (report_scroll / max_scroll) * (track_h - thumb_h)
     gfx.set(0.3, 0.3, 0.35, 1)
     gfx.rect(gfx.w - 10, 55, 8, track_h, true)
     gfx.set(0.5, 0.5, 0.6, 1)
     gfx.rect(gfx.w - 10, thumb_y, 8, thumb_h, true)
   end
+
+  -- Draw Close button
+  if hover_close then
+    gfx.set(0.28, 0.56, 0.85, 1)
+  else
+    gfx.set(0.22, 0.48, 0.76, 1)
+  end
+  gfx.rect(btn_x, btn_y, btn_w, btn_h, true)
+  gfx.setfont(1, "Arial", 14, string.byte("b"))
+  gfx.set(1, 1, 1, 1)
+  local c_w, c_h = gfx.measurestr("Close")
+  gfx.x = btn_x + (btn_w - c_w) / 2
+  gfx.y = btn_y + (btn_h - c_h) / 2
+  gfx.drawstr("Close")
 
   gfx.update()
   r.defer(report_window_loop)
@@ -690,6 +719,7 @@ local scanning = false
 local run_scan = false
 local pending_report = false
 local scan_start_time = 0
+local report_last_mouse_cap = 0
 
 local function draw_checkbox(x, y, size, checked)
   gfx.set(0.65, 0.65, 0.65, 1)

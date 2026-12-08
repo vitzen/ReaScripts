@@ -5,6 +5,15 @@ REAPER script for analyzing project plugins and detecting ReaPack repositories
 
 --> Download https://github.com/vitzen/ReaScripts/releases/tag/v1.0.0
 
+
+
+
+
+
+
+
+
+
 ## ☕ Support the project | 💖 Поддержка проекта
 
 If you like this work, you can support the developer:
